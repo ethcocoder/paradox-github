@@ -1,0 +1,190 @@
+services:
+  # PostgreSQL Database
+  - type: pserv
+    name: github-backup-db
+    plan: starter
+    ipAllowList: []
+    postgresSQLVersion: "15"
+
+  # Redis Cache/Message Broker
+  - type: redis
+    name: github-backup-redis
+    plan: starter
+    ipAllowList: []
+
+  # Backend FastAPI Service
+  - type: web
+    name: github-backup-backend
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    numInstances: 1
+    
+    # Docker configuration
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    
+    # Environment variables
+    envVars:
+      - key: ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: github-backup-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: github-backup-redis
+          property: connectionString
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_REDIRECT_URI
+        value: https://github-backup-backend.onrender.com/api/auth/callback
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: JWT_EXPIRATION_HOURS
+        value: "24"
+      - key: DEFAULT_SYNC_INTERVAL_HOURS
+        value: "6"
+      - key: MAX_CONCURRENT_SYNCS
+        value: "3"
+      - key: GIT_MIRROR_PATH
+        value: /tmp/github_mirrors
+      - key: CORS_ORIGINS
+        value: https://github-backup-frontend.onrender.com,http://localhost:3000
+      - key: ALLOWED_HOSTS
+        value: github-backup-backend.onrender.com,localhost
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "8000"
+    
+    # Build configuration
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port 8000
+    
+    # Disk for git mirrors (persistent storage)
+    disk:
+      name: github-mirrors
+      mountPath: /tmp/github_mirrors
+      sizeGB: 50
+    
+    # Connect to database and redis
+    dependsOn:
+      - github-backup-db
+      - github-backup-redis
+
+  # Frontend React Service
+  - type: web
+    name: github-backup-frontend
+    runtime: docker
+    plan: starter
+    numInstances: 1
+    
+    # Docker configuration
+    dockerfilePath: ./client/Dockerfile
+    dockerContext: ./client
+    
+    # Environment variables
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          name: github-backup-backend
+          property: url
+          path: /api
+    
+    # Build configuration
+    buildCommand: pnpm install && pnpm build
+    startCommand: serve -s dist -l 3000
+    
+    # Connect to backend
+    dependsOn:
+      - github-backup-backend
+
+  # Celery Worker for background tasks
+  - type: background
+    name: github-backup-worker
+    runtime: docker
+    plan: starter
+    numInstances: 1
+    
+    # Docker configuration
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    
+    # Environment variables (same as backend)
+    envVars:
+      - key: ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: github-backup-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: github-backup-redis
+          property: connectionString
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: GIT_MIRROR_PATH
+        value: /tmp/github_mirrors
+    
+    # Start Celery worker
+    startCommand: celery -A celery_config worker --loglevel=info --concurrency=2
+    
+    # Disk for git mirrors
+    disk:
+      name: github-mirrors
+      mountPath: /tmp/github_mirrors
+      sizeGB: 50
+    
+    # Connect to database and redis
+    dependsOn:
+      - github-backup-db
+      - github-backup-redis
+
+  # Celery Beat for scheduled tasks
+  - type: background
+    name: github-backup-beat
+    runtime: docker
+    plan: starter
+    numInstances: 1
+    
+    # Docker configuration
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    
+    # Environment variables
+    envVars:
+      - key: ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: github-backup-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: github-backup-redis
+          property: connectionString
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+    
+    # Start Celery Beat scheduler
+    startCommand: celery -A celery_config beat --loglevel=info
+    
+    # Connect to database and redis
+    dependsOn:
+      - github-backup-db
+      - github-backup-redis

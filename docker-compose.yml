@@ -1,0 +1,135 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: github-backup-postgres
+    environment:
+      POSTGRES_USER: github_backup
+      POSTGRES_PASSWORD: github_backup_password
+      POSTGRES_DB: github_backup
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U github_backup"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache/Message Broker
+  redis:
+    image: redis:7-alpine
+    container_name: github-backup-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend FastAPI Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: github-backup-backend
+    ports:
+      - "8000:8000"
+    environment:
+      ENV: development
+      DATABASE_URL: postgresql://github_backup:github_backup_password@postgres:5432/github_backup
+      REDIS_URL: redis://redis:6379/0
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+      GITHUB_REDIRECT_URI: http://localhost:8000/api/auth/callback
+      JWT_SECRET: your-secret-key-change-in-production
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      GIT_MIRROR_PATH: /tmp/github_mirrors
+    volumes:
+      - ./backend:/app
+      - github_mirrors:/tmp/github_mirrors
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+
+  # Celery Worker
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: github-backup-celery-worker
+    environment:
+      ENV: development
+      DATABASE_URL: postgresql://github_backup:github_backup_password@postgres:5432/github_backup
+      REDIS_URL: redis://redis:6379/0
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      GIT_MIRROR_PATH: /tmp/github_mirrors
+    volumes:
+      - ./backend:/app
+      - github_mirrors:/tmp/github_mirrors
+    depends_on:
+      - postgres
+      - redis
+      - backend
+    command: celery -A celery_config worker --loglevel=info
+
+  # Celery Beat Scheduler
+  celery_beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: github-backup-celery-beat
+    environment:
+      ENV: development
+      DATABASE_URL: postgresql://github_backup:github_backup_password@postgres:5432/github_backup
+      REDIS_URL: redis://redis:6379/0
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    volumes:
+      - ./backend:/app
+    depends_on:
+      - postgres
+      - redis
+      - backend
+    command: celery -A celery_config beat --loglevel=info
+
+  # Frontend React Service
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: github-backup-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      VITE_API_URL: http://localhost:8000/api
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    command: pnpm dev
+
+volumes:
+  postgres_data:
+  redis_data:
+  github_mirrors:
+
+networks:
+  default:
+    name: github-backup-network

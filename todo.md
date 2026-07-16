@@ -1,51 +1,51 @@
 # GitHub Clone & Backup System - Project TODO
 
 ## Phase 1: Database Schema & ORM Setup
-- [ ] Design and implement SQLAlchemy models for users, repositories, issues, pull_requests, and sync_logs
-- [ ] Add JSONB fields to store full GitHub API payloads (issues, PRs, comments)
+- [x] Design and implement SQLAlchemy models for users, repositories, issues, pull_requests, and sync_logs
+- [x] Add JSONB fields to store full GitHub API payloads (issues, PRs, comments)
 - [ ] Create database migrations using Alembic
-- [ ] Set up PostgreSQL connection with SQLAlchemy engine
+- [x] Set up PostgreSQL connection with SQLAlchemy engine
 - [ ] Write unit tests for database models and queries
 
 ## Phase 2: GitHub OAuth Integration
-- [ ] Implement GitHub OAuth 2.0 authentication flow
-- [ ] Store GitHub access tokens securely in database
-- [ ] Create user profile endpoints (fetch GitHub user info)
-- [ ] Build OAuth callback handler and session management
+- [x] Implement GitHub OAuth 2.0 authentication flow
+- [x] Store GitHub access tokens securely in database
+- [x] Create user profile endpoints (fetch GitHub user info)
+- [x] Build OAuth callback handler and session management
 - [ ] Write tests for OAuth flow and token refresh
 
 ## Phase 3: Repository Listing Dashboard
 - [ ] Fetch user's repositories from GitHub API
 - [ ] Store repository metadata in PostgreSQL
-- [ ] Build React dashboard component matching GitHub's home page layout
-- [ ] Implement dark header with GitHub logo and navigation
-- [ ] Create repository cards with stars, language, and description
+- [x] Build React dashboard component matching GitHub's home page layout
+- [x] Implement dark header with GitHub logo and navigation
+- [x] Create repository cards with stars, language, and description
 - [ ] Add contribution graph visualization (green squares)
 - [ ] Implement search and filter functionality for repositories
 - [ ] Write component tests for dashboard UI
 
 ## Phase 4: Repository Detail Page
-- [ ] Create file tree browser component (match GitHub's file explorer)
-- [ ] Implement README rendering with markdown support
-- [ ] Build branches and tags listing
-- [ ] Create commit history view with pagination
+- [x] Create file tree browser component (match GitHub's file explorer)
+- [x] Implement README rendering with markdown support
+- [x] Build branches and tags listing
+- [x] Create commit history view with pagination
 - [ ] Add code syntax highlighting
 - [ ] Write tests for repository detail components
 
 ## Phase 5: Issues & Pull Requests Pages
-- [ ] Build issues listing page with GitHub UI styling
-- [ ] Implement PR listing page
-- [ ] Add filtering by state (open/closed), labels, assignees
+- [x] Build issues listing page with GitHub UI styling
+- [x] Implement PR listing page
+- [x] Add filtering by state (open/closed), labels, assignees
 - [ ] Create issue/PR detail view with comments
 - [ ] Implement pagination for large lists
 - [ ] Write tests for issues/PR components
 
 ## Phase 6: Background Sync Worker (Celery + Redis)
-- [ ] Set up Redis connection and Celery configuration
-- [ ] Implement git clone --mirror task using GitPython
-- [ ] Create metadata sync task (fetch issues, PRs, comments via GitHub API)
-- [ ] Build error handling and retry logic
-- [ ] Implement task status tracking and logging
+- [x] Set up Redis connection and Celery configuration
+- [x] Implement git clone --mirror task using GitPython
+- [x] Create metadata sync task (fetch issues, PRs, comments via GitHub API)
+- [x] Build error handling and retry logic
+- [x] Implement task status tracking and logging
 - [ ] Write tests for worker tasks
 
 ## Phase 7: Sync Status Dashboard
