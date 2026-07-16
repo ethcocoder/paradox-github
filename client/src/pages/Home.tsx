@@ -1,33 +1,167 @@
-import { useAuth } from "@/_core/hooks/useAuth";
+import { useEffect } from "react";
+import { useLocation } from "wouter";
+import { useAuth } from "@/contexts/AuthContext";
+import { Github, Zap, Shield, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { Streamdown } from 'streamdown';
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Workflow, Frontend Best Practices, Design Guide and Common Pitfalls
- */
 export default function Home() {
-  // The useAuth hook provides authentication state.
-  // To implement login/logout, call logout(), or start login from an event
-  // handler: onClick={() => startLogin()} (imported from "@/const"). Never call
-  // startLogin() during render (no href={startLogin()}) — it mints a one-time
-  // nonce cookie and must run only at the moment of navigation.
-  let { user, loading, error, isAuthenticated, logout } = useAuth();
+  const [, setLocation] = useLocation();
+  const { isAuthenticated, loading, login } = useAuth();
 
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
+  useEffect(() => {
+    // Redirect to dashboard if already authenticated
+    if (isAuthenticated && !loading) {
+      setLocation("/dashboard");
+    }
+  }, [isAuthenticated, loading, setLocation]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0d1117] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-[#30363d] border-t-[#1f6feb] rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
+    <div className="min-h-screen bg-[#0d1117]">
+      {/* Header */}
+      <header className="border-b border-[#30363d] bg-[#0d1117]">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 bg-gradient-to-br from-[#1f6feb] to-[#388bfd] rounded flex items-center justify-center">
+              <span className="text-white font-bold text-sm">G</span>
+            </div>
+            <span className="text-[#c9d1d9] font-semibold">GitHub Backup</span>
+          </div>
+          <Button
+            onClick={login}
+            className="bg-[#1f6feb] hover:bg-[#388bfd] text-white font-medium"
+          >
+            Sign in with GitHub
+          </Button>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <main className="max-w-7xl mx-auto px-4 md:px-6 py-20">
+        <div className="grid md:grid-cols-2 gap-12 items-center mb-20">
+          {/* Left Side */}
+          <div>
+            <h1 className="text-5xl md:text-6xl font-bold text-[#c9d1d9] mb-6 leading-tight">
+              Backup Your GitHub
+              <span className="block text-[#1f6feb]">Repositories</span>
+            </h1>
+            <p className="text-xl text-[#8b949e] mb-8 leading-relaxed">
+              Automatically sync and backup all your GitHub repositories with full history preservation. Never lose your code again.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Button
+                onClick={login}
+                className="bg-[#1f6feb] hover:bg-[#388bfd] text-white font-medium text-lg px-8 py-6"
+              >
+                <Github size={20} className="mr-2" />
+                Connect GitHub Account
+              </Button>
+              <Button
+                variant="outline"
+                className="border-[#30363d] text-[#c9d1d9] hover:bg-[#21262d] font-medium text-lg px-8 py-6"
+              >
+                Learn More
+              </Button>
+            </div>
+          </div>
+
+          {/* Right Side - Features Preview */}
+          <div className="space-y-4">
+            <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-6 hover:border-[#1f6feb] transition-colors">
+              <div className="flex items-start gap-4">
+                <div className="bg-[#1f6feb] bg-opacity-10 p-3 rounded-lg">
+                  <Zap size={24} className="text-[#1f6feb]" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-[#c9d1d9] mb-2">Automatic Sync</h3>
+                  <p className="text-[#8b949e]">Sync your repositories every 6 hours automatically</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-6 hover:border-[#1f6feb] transition-colors">
+              <div className="flex items-start gap-4">
+                <div className="bg-[#1f6feb] bg-opacity-10 p-3 rounded-lg">
+                  <Shield size={24} className="text-[#1f6feb]" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-[#c9d1d9] mb-2">Full History</h3>
+                  <p className="text-[#8b949e]">Preserve all branches, tags, and commit history</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-[#161b22] border border-[#30363d] rounded-lg p-6 hover:border-[#1f6feb] transition-colors">
+              <div className="flex items-start gap-4">
+                <div className="bg-[#1f6feb] bg-opacity-10 p-3 rounded-lg">
+                  <Clock size={24} className="text-[#1f6feb]" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-[#c9d1d9] mb-2">Track Changes</h3>
+                  <p className="text-[#8b949e]">Monitor issues, PRs, and metadata in real-time</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Features Section */}
+        <div className="border-t border-[#30363d] pt-20">
+          <h2 className="text-4xl font-bold text-[#c9d1d9] mb-12 text-center">
+            Everything You Need
+          </h2>
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              {
+                title: "Repository Dashboard",
+                description: "View all your repositories with sync status and metadata",
+              },
+              {
+                title: "Issues & PRs",
+                description: "Browse and filter issues and pull requests across all repos",
+              },
+              {
+                title: "Sync Monitoring",
+                description: "Track sync history and manage backup schedules",
+              },
+              {
+                title: "GitHub UI Replica",
+                description: "Familiar interface that matches GitHub's design exactly",
+              },
+              {
+                title: "Full API Access",
+                description: "RESTful API for programmatic access to your backups",
+              },
+              {
+                title: "Secure Storage",
+                description: "Your data is stored securely with full encryption",
+              },
+            ].map((feature, index) => (
+              <div
+                key={index}
+                className="bg-[#161b22] border border-[#30363d] rounded-lg p-6 hover:border-[#1f6feb] transition-colors"
+              >
+                <h3 className="text-lg font-semibold text-[#c9d1d9] mb-2">{feature.title}</h3>
+                <p className="text-[#8b949e]">{feature.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       </main>
+
+      {/* Footer */}
+      <footer className="border-t border-[#30363d] mt-20 py-12">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 text-center text-[#8b949e]">
+          <p>© 2026 GitHub Backup. All rights reserved.</p>
+        </div>
+      </footer>
     </div>
   );
 }
